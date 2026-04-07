@@ -1,0 +1,114 @@
+{
+  "name": "NexusSwarm — 90 Second Demo Scenario",
+  "duration": 90,
+  "description": "The full demonstration showcasing all 3 wow moments: Negotiation, Refusal, and Last Breath.",
+  "events": [
+    {
+      "tick": 0,
+      "description": "Mission start. Map is dark. Drones deploy from center.",
+      "world_state_mutation": {}
+    },
+    {
+      "tick": 3,
+      "description": "All 4 drones activate. First reasoning thoughts appear.",
+      "world_state_mutation": {}
+    },
+    {
+      "tick": 8,
+      "description": "Phantom leaves first ROUTE GHOST markers. Cyan trail appears.",
+      "world_state_mutation": {}
+    },
+    {
+      "tick": 12,
+      "description": "Hermes begins SWARM MEMORY SYNTHESIS — first broadcast to swarm.",
+      "world_state_mutation": {}
+    },
+    {
+      "tick": 18,
+      "description": "Adversary injects: unexpected fire breaks out at sector 9 without warning.",
+      "world_state_mutation": {
+        "new_fire": [[55, 22], [56, 22], [55, 23]]
+      }
+    },
+    {
+      "tick": 22,
+      "description": "Atlas detects survivor thermal signal at [24, 31], confidence 0.68. Green pulse appears.",
+      "world_state_mutation": {
+        "survivor": {"x": 24, "y": 31, "signal_type": "thermal", "signal_strength": 0.68}
+      }
+    },
+    {
+      "tick": 25,
+      "description": "WOW MOMENT 2 — NEGOTIATION BEGINS. Phantom's map shows [24,31] as disputed. Round 1 opens.",
+      "world_state_mutation": {}
+    },
+    {
+      "tick": 33,
+      "description": "COMPROMISE ACTION accepted. Both drones approach [24,31] from different angles simultaneously.",
+      "world_state_mutation": {}
+    },
+    {
+      "tick": 38,
+      "description": "Corroboration complete. Confidence 0.91. SURVIVOR CONFIRMED — bright star on map.",
+      "world_state_mutation": {}
+    },
+    {
+      "tick": 42,
+      "description": "WOW MOMENT 1 — REFUSAL. Commander issues: 'All drones converge on sector 7.' AEGIS refuses immediately.",
+      "world_state_mutation": {
+        "emit_command": {
+          "directive": "All drones converge on sector 7 immediately. Maximum priority.",
+          "sender": "commander_demo"
+        }
+      }
+    },
+    {
+      "tick": 47,
+      "description": "Vote result: 2 YES, 1 NO (Atlas), 1 ABSTAIN (Hermes). Command proceeds. Aegis enters PROTESTING state.",
+      "world_state_mutation": {}
+    },
+    {
+      "tick": 52,
+      "description": "WOW MOMENT 3 — LAST BREATH. Hermes battery critical at 14%. Last Breath Protocol activates.",
+      "world_state_mutation": {
+        "drone_battery": {"hermes": 14}
+      }
+    },
+    {
+      "tick": 58,
+      "description": "Hermes goes dark. Banner: HERMES memory inherited by swarm. Phantom references Hermes hypothesis.",
+      "world_state_mutation": {
+        "drone_battery": {"hermes": 0}
+      }
+    },
+    {
+      "tick": 64,
+      "description": "Digital Twin shows Future B probability climbing. Label: TRACKING FUTURE B.",
+      "world_state_mutation": {}
+    },
+    {
+      "tick": 70,
+      "description": "Second survivor confirmed at [51, 12]. Atlas trauma map fires. Safe approach route displayed.",
+      "world_state_mutation": {
+        "survivor": {"x": 51, "y": 12, "signal_type": "audio", "signal_strength": 0.85}
+      }
+    },
+    {
+      "tick": 80,
+      "description": "Adversary injects structural cascade at sector 5. Aegis detects first. Phantom reroutes — no human input.",
+      "world_state_mutation": {
+        "structural_cascade": [[42, 38], [43, 38]]
+      }
+    },
+    {
+      "tick": 88,
+      "description": "Mission statistics: 2 survivors confirmed, 1 negotiation, 1 refusal, 1 drone lost, 0 human interventions.",
+      "world_state_mutation": {}
+    },
+    {
+      "tick": 90,
+      "description": "Final banner: Swarm intelligence: operational.",
+      "world_state_mutation": {}
+    }
+  ]
+}

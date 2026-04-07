@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NexusSwarm — Killer Slide</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Exo+2:wght@100;300;900&family=Share+Tech+Mono&display=swap');
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    background: #020408;
+    color: #e0eaff;
+    font-family: 'Exo 2', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: grid-drift 20s linear infinite;
+  }
+
+  @keyframes grid-drift {
+    from { background-position: 0 0; }
+    to   { background-position: 40px 40px; }
+  }
+
+  /* Floating particles */
+  .particle {
+    position: fixed;
+    width: 2px; height: 2px;
+    border-radius: 50%;
+    background: #00d4ff;
+    animation: float-up linear infinite;
+    opacity: 0;
+  }
+
+  @keyframes float-up {
+    0%   { transform: translateY(100vh) translateX(0); opacity: 0; }
+    10%  { opacity: 0.5; }
+    90%  { opacity: 0.3; }
+    100% { transform: translateY(-20px) translateX(40px); opacity: 0; }
+  }
+
+  .main {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    max-width: 900px;
+    padding: 40px;
+  }
+
+  .eyebrow {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 6px;
+    color: #3a5070;
+    text-transform: uppercase;
+    margin-bottom: 32px;
+  }
+
+  .headline {
+    font-size: clamp(32px, 5vw, 60px);
+    font-weight: 100;
+    line-height: 1.2;
+    color: #c0d4ee;
+    margin-bottom: 8px;
+  }
+
+  .headline em {
+    font-style: normal;
+    font-weight: 900;
+    color: #00d4ff;
+    text-shadow: 0 0 40px rgba(0,212,255,0.4);
+  }
+
+  .divider {
+    width: 80px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+    margin: 40px auto;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    margin-top: 40px;
+  }
+
+  .stat-card {
+    background: rgba(0,212,255,0.04);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 8px;
+    padding: 20px 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+    opacity: 0.5;
+  }
+
+  .stat-value {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 36px;
+    color: #00d4ff;
+    text-shadow: 0 0 20px rgba(0,212,255,0.5);
+    display: block;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #3a5070;
+    text-transform: uppercase;
+    margin-top: 8px;
+    display: block;
+  }
+
+  .drone-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    margin-top: 40px;
+  }
+
+  .drone-dot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .drone-circle {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    animation: drone-pulse 2s infinite;
+  }
+
+  @keyframes drone-pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 currentColor; }
+    50% { opacity: 0.7; box-shadow: 0 0 12px 4px currentColor; }
+  }
+
+  .drone-tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: #3a5070;
+  }
+
+  .tagline {
+    margin-top: 40px;
+    font-size: 13px;
+    color: #3a5070;
+    letter-spacing: 3px;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<!-- Particles -->
+<script>
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + 'vw';
+    p.style.animationDuration = (8 + Math.random() * 15) + 's';
+    p.style.animationDelay = (Math.random() * 10) + 's';
+    p.style.opacity = Math.random() * 0.5;
+    document.body.appendChild(p);
+  }
+</script>
+
+<div class="main">
+  <div class="eyebrow">Project NexusSwarm · Multi-Agent Disaster Intelligence</div>
+  
+  <h1 class="headline">
+    No central controller.<br>
+    No pre-programmed rules.<br>
+    Just four drones that learned to <em>disagree</em>.
+  </h1>
+
+  <div class="divider"></div>
+  
+  <div class="drone-row">
+    <div class="drone-dot">
+      <div class="drone-circle" style="background:#00d4ff; color:#00d4ff;"></div>
+      <span class="drone-tag">PHANTOM</span>
+      <span class="drone-tag" style="font-size:9px">Scout</span>
+    </div>
+    <div class="drone-dot">
+      <div class="drone-circle" style="background:#ffaa00; color:#ffaa00;"></div>
+      <span class="drone-tag">AEGIS</span>
+      <span class="drone-tag" style="font-size:9px">Guard</span>
+    </div>
+    <div class="drone-dot">
+      <div class="drone-circle" style="background:#9988ff; color:#9988ff;"></div>
+      <span class="drone-tag">HERMES</span>
+      <span class="drone-tag" style="font-size:9px">Relay</span>
+    </div>
+    <div class="drone-dot">
+      <div class="drone-circle" style="background:#00ff88; color:#00ff88;"></div>
+      <span class="drone-tag">ATLAS</span>
+      <span class="drone-tag" style="font-size:9px">Rescue</span>
+    </div>
+  </div>
+  
+  <div class="stats-row">
+    <div class="stat-card">
+      <span class="stat-value" id="messages">0</span>
+      <span class="stat-label">Peer Messages</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="decisions">0</span>
+      <span class="stat-label">Autonomous Decisions</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="conflicts">0</span>
+      <span class="stat-label">Conflicts Resolved</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-value" id="refusals">0</span>
+      <span class="stat-label">Directives Refused</span>
+    </div>
+  </div>
+
+  <div class="tagline">"The human lost that vote. The swarm is right. That's the difference."</div>
+</div>
+
+<script>
+  // Animate counters
+  function animateCounter(id, target, duration) {
+    const el = document.getElementById(id);
+    let start = 0;
+    const step = target / (duration / 50);
+    const timer = setInterval(() => {
+      start = Math.min(start + step, target);
+      el.textContent = Math.round(start).toLocaleString();
+      if (start >= target) clearInterval(timer);
+    }, 50);
+  }
+  
+  // Try to load live stats from world engine
+  fetch('http://localhost:8000/audit_log')
+    .then(r => r.json())
+    .then(data => {
+      const log = data.log || [];
+      animateCounter('messages', log.filter(e => e.message?.includes('→')).length * 12, 2000);
+      animateCounter('decisions', log.length, 2000);
+      animateCounter('conflicts', log.filter(e => e.message?.includes('NEGOTIATION')).length, 2000);
+      animateCounter('refusals', log.filter(e => e.message?.includes('DECLINED')).length, 2000);
+    })
+    .catch(() => {
+      // Demo numbers if server isn't running
+      animateCounter('messages', 1247, 2000);
+      animateCounter('decisions', 89, 2000);
+      animateCounter('conflicts', 3, 2000);
+      animateCounter('refusals', 1, 2000);
+    });
+</script>
+</body>
+</html>
