@@ -283,7 +283,7 @@ function FeedEntry({ entry, isNew }) {
 // ── Main component ────────────────────────────────────────────────────────────
 export default function ReasoningStream() {
   const missionLog       = useWorldStore(s => s.missionLog) || [];
-  const reasoningLog     = useWorldStore(s => s.reasoning_log) || [];
+  const reasoningLog     = useWorldStore(s => s.reasoningLog) || [];
   const showLastBreath   = useWorldStore(s => s.showLastBreath);
   const activeVote       = useWorldStore(s => s.activeVote);
   const activityLevel    = useTemporalStore(s => s.activityLevel);
@@ -345,7 +345,7 @@ export default function ReasoningStream() {
             <FeedEntry
               key={`${entry.tick ?? i}-${i}`}
               entry={entry}
-              isNew={i === visibleLog.length - 1 && missionLog.length !== prevLen}
+              isNew={i === visibleLog.length - 1 && combinedLog.length !== prevLen}
             />
           ))}
         </AnimatePresence>

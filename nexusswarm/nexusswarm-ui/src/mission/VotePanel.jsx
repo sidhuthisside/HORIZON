@@ -25,9 +25,11 @@ export default function VotePanel() {
         </div>
         <div className="vote-rows">
           {aliveDrones.map(id => {
-            const voteVal = activeVote.votes?.[id];
+            const voteData = activeVote.votes?.[id];
+            const voteVal = voteData && typeof voteData === 'object' ? voteData.vote : voteData;
+            const voteReason = voteData && typeof voteData === 'object' ? voteData.reason : null;
             return (
-              <div key={id} className="vote-row">
+              <div key={id} className="vote-row" title={voteReason || ''}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <div style={{ width: 8, height: 8, borderRadius: '50%',
                                 background: DRONE_COLORS[id] }} />

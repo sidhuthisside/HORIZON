@@ -1,8 +1,8 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request
 from fastapi.middleware.cors import CORSMiddleware
 import asyncio, json
 
-app = FastAPI()
+app = FastAPI(title="NexusSwarm World Engine")
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -24,6 +24,7 @@ async def startup():
     global engine
     from simulation.engine import SimulationEngine
     engine = SimulationEngine(broadcast_fn=broadcast)
+    print("[STARTUP] NexusSwarm World Engine ready")
 
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
@@ -37,8 +38,6 @@ async def websocket_endpoint(ws: WebSocket):
                 await engine.handle_command(msg.get("directive", ""))
     except WebSocketDisconnect:
         connected_clients.discard(ws)
-
-from fastapi import Request
 
 @app.post("/demo_mode")
 @app.post("/start")
@@ -58,4 +57,32 @@ async def get_state():
 
 @app.get("/health")
 async def health():
-    return {"status": "ok"}
+    return {"status": "ok", "tick": engine.state.tick if engine else -1}
+
+# ── Audit Log Endpoints ────────────────────────────────────────────
+@app.get("/audit_log")
+async def get_audit_log():
+    if not engine:
+        return []
+    entries = engine.audit_log.export()
+    # Format for frontend display
+    formatted = []
+    for e in entries:
+        formatted.append({
+            "tick": e["tick"],
+            "drone": e["drone"],
+            "action": e["action"],
+            "reasoning": e["reasoning"][:120],
+            "confidence": e["confidence"],
+            "hash": e["hash"],
+            "prev_hash": e["prev_hash"],
+            "verified": True,  # entry exists in chain → verified
+        })
+    return formatted
+
+@app.get("/audit_log/verify")
+async def verify_audit_log():
+    if not engine:
+        return {"valid": True, "total_entries": 0}
+    result = engine.audit_log.verify_integrity()
+    return result

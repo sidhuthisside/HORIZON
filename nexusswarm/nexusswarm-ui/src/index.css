@@ -815,9 +815,9 @@ body { background: var(--void); color: var(--cyan); font-family: var(--font-mono
 
 .btn-neon {
   background: rgba(0,212,255,0.08);
-  border: 1px solid rgba(0,212,255,0.3);
+  border: 1px solid rgba(0,212,255,0.35);
   border-radius: 6px;
-  color: var(--phantom-cyan);
+  color: #00d4ff;                         /* explicit high-contrast cyan */
   font-family: var(--font-hud);
   font-size: 11px;
   font-weight: 700;
@@ -825,16 +825,34 @@ body { background: var(--void); color: var(--cyan); font-family: var(--font-mono
   text-transform: uppercase;
   padding: 8px 16px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.18s;
   position: relative;
   overflow: hidden;
+  z-index: 50;                            /* always clickable, above overlays */
 }
-.btn-neon:hover { background: rgba(0,212,255,0.16); box-shadow: 0 0 16px rgba(0,212,255,0.2); }
-.btn-neon:active { transform: scale(0.97); }
-.btn-danger { background: rgba(255,51,32,0.08); border-color: rgba(255,51,32,0.4); color: var(--red-alert); }
-.btn-danger:hover { background: rgba(255,51,32,0.16); box-shadow: 0 0 16px rgba(255,51,32,0.2); }
-.btn-success { background: rgba(0,255,136,0.08); border-color: rgba(0,255,136,0.35); color: var(--atlas-green); }
-.btn-success:hover { background: rgba(0,255,136,0.15); box-shadow: 0 0 16px rgba(0,255,136,0.2); }
+.btn-neon:hover {
+  background: rgba(0,212,255,0.2);
+  border-color: rgba(0,212,255,0.7);
+  box-shadow: 0 0 22px rgba(0,212,255,0.35), inset 0 0 12px rgba(0,212,255,0.08);
+  color: #fff;
+  text-shadow: 0 0 8px rgba(0,212,255,0.8);
+}
+.btn-neon:active  { transform: scale(0.96); }
+.btn-neon:focus-visible { outline: 2px solid rgba(0,212,255,0.6); outline-offset: 2px; }
+
+.btn-danger       { background: rgba(255,51,32,0.08); border-color: rgba(255,51,32,0.4); color: #ff5533; }
+.btn-danger:hover { background: rgba(255,51,32,0.2);  border-color: rgba(255,51,32,0.8);
+                    box-shadow: 0 0 22px rgba(255,51,32,0.35); color: #fff; }
+.btn-success       { background: rgba(0,255,136,0.08); border-color: rgba(0,255,136,0.35); color: #00ff88; }
+.btn-success:hover { background: rgba(0,255,136,0.18); border-color: rgba(0,255,136,0.75);
+                     box-shadow: 0 0 22px rgba(0,255,136,0.3); color: #fff; }
+
+/* Refusal screen flash */
+@keyframes refusal-flash {
+  0%   { opacity: 1; }
+  40%  { opacity: 0.6; }
+  100% { opacity: 0; }
+}
 
 /* ════════════════════════════════════════════════════════════
    TOKEN STREAM

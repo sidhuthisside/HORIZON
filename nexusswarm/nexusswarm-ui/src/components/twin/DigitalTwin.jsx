@@ -31,7 +31,7 @@ export default function DigitalTwin() {
   useEffect(() => {
     const svg = d3.select(svgRef.current);
     const W = svgRef.current?.clientWidth || 400;
-    const H = 110;
+    const H = 70; // Fit safely within available 90px
 
     svg.selectAll('*').remove();
     svg.attr('width', W).attr('height', H);

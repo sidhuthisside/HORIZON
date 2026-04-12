@@ -9,9 +9,11 @@ import VotePanel from './components/VotePanel';
 import LastBreathModal from './components/LastBreathModal';
 import MissionCommander from './components/MissionCommander';
 import HypothesisTracker from './components/HypothesisTracker';
+import NegotiationArena from './components/NegotiationArena';
+import RefusalAlert from './components/RefusalAlert';
 
 export default function App() {
-  const { connect, tick, connected, banner, activeVote, showLastBreath } = useWorldStore();
+  const { connect, tick, connected, banner, activeVote, showLastBreath, negotiationState, activeRefusal } = useWorldStore();
 
   useEffect(() => {
     connect();
@@ -20,7 +22,7 @@ export default function App() {
   return (
     <div style={{ width: '100vw', height: '100vh', background: 'var(--bg-void)',
                   display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      
+
       {/* Top bar */}
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -49,7 +51,7 @@ export default function App() {
 
       {/* Main layout */}
       <div className="nexus-layout" style={{ flex: 1, minHeight: 0 }}>
-        
+
         {/* LEFT: Theater Map */}
         <div className="panel" style={{ gridRow: '1 / span 2', position: 'relative',
                                         display: 'flex', flexDirection: 'column' }}>
@@ -57,7 +59,7 @@ export default function App() {
             <div className="dot" />
             THEATER MAP · 80×80
             <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: 10 }}>
-              PIXI.JS · WEBGL
+              CANVAS · 640px
             </span>
           </div>
           <div style={{ flex: 1, overflow: 'hidden', display: 'flex',
@@ -69,7 +71,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* RIGHT: Top — Twin Timeline */}
+        {/* RIGHT TOP: Twin Timeline */}
         <div className="panel">
           <div className="panel-header">
             <div className="dot" style={{ background: 'var(--hermes-purple)' }} />
@@ -78,7 +80,7 @@ export default function App() {
           <TwinTimeline />
         </div>
 
-        {/* RIGHT: Middle — Drone Telemetry */}
+        {/* RIGHT MIDDLE: Drone Telemetry */}
         <div className="panel">
           <div className="panel-header">
             <div className="dot" style={{ background: 'var(--aegis-amber)' }} />
@@ -87,14 +89,28 @@ export default function App() {
           <DroneTelemetry />
         </div>
 
-        {/* RIGHT: Bottom — Reasoning Feed */}
+        {/* RIGHT BOTTOM: Reasoning Feed + Negotiation Arena */}
         <div className="panel" style={{ overflow: 'hidden' }}>
           <div className="panel-header">
             <div className="dot" style={{ background: 'var(--phantom-cyan)' }} />
             REASONING FEED
+            {negotiationState && (
+              <span style={{ marginLeft: 'auto', fontSize: 9, color: '#ffaa00',
+                             letterSpacing: 1, animation: 'pulse-text 1.5s infinite' }}>
+                ● NEGOTIATING
+              </span>
+            )}
           </div>
-          <div style={{ height: 'calc(100% - 28px)', overflow: 'hidden' }}>
-            <ReasoningFeed />
+          <div style={{ height: 'calc(100% - 28px)', overflow: 'hidden',
+                        display: 'flex', flexDirection: 'column' }}>
+            {negotiationState && (
+              <div style={{ padding: '8px 8px 0', flexShrink: 0 }}>
+                <NegotiationArena />
+              </div>
+            )}
+            <div style={{ flex: 1, overflow: 'hidden' }}>
+              <ReasoningFeed />
+            </div>
           </div>
         </div>
 
@@ -118,6 +134,9 @@ export default function App() {
           <MissionCommander />
         </div>
       </div>
+
+      {/* WOW MOMENT 2 — Refusal Alert (global, fixed position) */}
+      {activeRefusal && <RefusalAlert />}
 
       {/* Mission Banner */}
       {banner && (

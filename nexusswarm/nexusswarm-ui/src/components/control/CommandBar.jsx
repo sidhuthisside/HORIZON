@@ -64,10 +64,13 @@ export default function CommandBar() {
   };
 
   return (
-    <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8, height: '100%', position: 'relative' }}>
+      <div style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8, height: '100%', position: 'relative' }}>
       {/* Label */}
-      <div style={{ fontFamily: 'var(--font-hud)', fontSize: 9, letterSpacing: 2, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-        Issue Directive
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+        <div style={{ width: 6, height: 6, background: 'var(--phantom-cyan)', borderRadius: '50%', boxShadow: '0 0 8px var(--phantom-cyan)' }} />
+        <div style={{ fontFamily: 'var(--font-hud)', fontSize: 10, letterSpacing: 2, color: 'var(--phantom-cyan)', textTransform: 'uppercase', fontWeight: 700 }}>
+          COMMAND UPLINK
+        </div>
       </div>
 
       {/* Input row */}
@@ -80,22 +83,30 @@ export default function CommandBar() {
           onKeyDown={handleKey}
           onFocus={() => { setGhostIdx(i => i + 1); setShowSugs(true); }}
           onBlur={() => setTimeout(() => setShowSugs(false), 200)}
-          placeholder={GHOST_TEXTS[ghostIdx % GHOST_TEXTS.length]}
-          style={{ paddingRight: 44 }}
+          placeholder={directive ? "" : `TYPE: ${GHOST_TEXTS[ghostIdx % GHOST_TEXTS.length]}`}
+          style={{ 
+            padding: '14px 44px 14px 16px', 
+            fontSize: 13, 
+            background: 'rgba(0, 30, 50, 0.4)',
+            border: '1px solid rgba(0, 212, 255, 0.5)',
+            boxShadow: 'inset 0 0 16px rgba(0,212,255,0.05)',
+            cursor: 'text'
+          }}
         />
         {/* Send arrow button */}
         <motion.button
           onClick={handleSend}
           whileTap={pressSink}
-          whileHover={{ backgroundColor: 'rgba(0,212,255,0.2)' }}
+          whileHover={{ backgroundColor: 'rgba(0,212,255,0.3)', scale: 1.05 }}
           style={{
-            position: 'absolute', right: 4, top: '50%', transform: 'translateY(-50%)',
-            background: 'rgba(0,212,255,0.08)', border: '1px solid rgba(0,212,255,0.3)',
-            borderRadius: 4, color: 'var(--phantom-cyan)',
-            width: 30, height: 30, cursor: 'pointer', fontSize: 14,
+            position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
+            background: 'rgba(0,212,255,0.15)', border: '1px solid rgba(0,212,255,0.5)',
+            borderRadius: 4, color: '#fff',
+            width: 32, height: 32, cursor: 'pointer', fontSize: 12,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
+            boxShadow: '0 0 10px rgba(0,212,255,0.2)'
           }}
-        >▶</motion.button>
+        >SEND</motion.button>
 
         {/* Suggestions dropdown */}
         <AnimatePresence>
@@ -106,10 +117,10 @@ export default function CommandBar() {
               exit={{ opacity: 0, y: 6, scale: 0.98 }}
               transition={{ duration: 0.15 }}
               style={{
-                position: 'absolute', top: '100%', left: 0, right: 0,
+                position: 'absolute', bottom: '100%', left: 0, right: 0,
                 background: 'rgba(5,8,16,0.98)', border: '1px solid rgba(0,212,255,0.2)',
-                borderRadius: 6, overflow: 'hidden', zIndex: 100, marginTop: 4,
-                boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
+                borderRadius: 6, overflow: 'hidden', zIndex: 100, marginBottom: 8,
+                boxShadow: '0 -8px 32px rgba(0,0,0,0.6)',
               }}
             >
               {filteredSugs.slice(0, 4).map((s, i) => (
@@ -138,9 +149,9 @@ export default function CommandBar() {
           whileTap={pressSink}
           whileHover={{ scale: 1.02 }}
           animate={rippling ? { boxShadow: ['0 0 0 rgba(0,212,255,0)', '0 0 30px rgba(0,212,255,0.6)', '0 0 0 rgba(0,212,255,0)'] } : {}}
-          style={{ gridColumn: '1 / -1', padding: '10px' }}
+          style={{ gridColumn: '1 / -1', padding: '10px', background: 'rgba(0,212,255,0.1)' }}
         >
-          ▶ ISSUE DIRECTIVE
+          FORCE PUSH DIRECTIVE
         </motion.button>
 
         <motion.button className="btn-neon" onClick={startSimulation} whileTap={pressSink} style={{ fontSize: 9 }}>

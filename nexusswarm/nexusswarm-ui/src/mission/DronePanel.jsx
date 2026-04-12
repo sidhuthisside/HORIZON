@@ -89,8 +89,13 @@ const DroneCard = memo(({ info, expanded, onExpand }) => {
 
       <div style={{ marginTop: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <div style={{ fontSize: '10px', color: '#888' }}>
-          POS: [{drone.position?.[0] ?? '?'}, {drone.position?.[1] ?? '?'}]
+          POS: [{drone.x ?? drone.position?.[0] ?? '?'}, {drone.y ?? drone.position?.[1] ?? '?'}]
         </div>
+        {drone.gps_status && (
+          <div style={{ fontSize: '9px', color: drone.gps_status.gps_status === 'ACTIVE' ? '#00ff88' : '#ffaa00' }}>
+            {drone.gps_status.gps_status === 'ACTIVE' ? '● GPS' : `● DR ±${drone.gps_status.error_radius ?? 0}m`}
+          </div>
+        )}
         <BatterySparkline droneId={info.id} />
       </div>
 

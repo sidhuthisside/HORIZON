@@ -16,6 +16,8 @@ class DroneState:
     active: bool = True
     color: str = "#00d4ff"
     trail: List[tuple] = field(default_factory=list)
+    gps_status: Optional[dict] = None
+
 
 @dataclass 
 class SurvivorSignal:

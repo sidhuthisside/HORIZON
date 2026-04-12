@@ -350,8 +350,8 @@ export default function DroneGrid() {
   const activeMeta = DRONE_META.find(m => m.id === activeDronePanel);
 
   return (
-    <div id={FOCUS_REGIONS.DRONES} style={{ position: 'relative' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, padding: '8px 12px', height: '100%' }}>
+    <div id={FOCUS_REGIONS.DRONES} style={{ position: 'relative', height: '100%' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: '1fr 1fr', gap: 8, padding: '8px 12px', height: '100%' }}>
         {DRONE_META.map((meta, index) => (
           <DroneCard key={meta.id} meta={meta} index={index} />
         ))}

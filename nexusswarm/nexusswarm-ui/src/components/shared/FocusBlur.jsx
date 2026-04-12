@@ -55,11 +55,9 @@ export const FocusLayer = React.memo(function FocusLayer({
       style={{
         ...style,
         position: 'relative',
-        transition: 'filter 0.5s cubic-bezier(0.23,1,0.32,1), opacity 0.5s cubic-bezier(0.23,1,0.32,1)',
-        filter: isSuppressed
-          ? `blur(${Math.round(suppressAmt * 20)}px) brightness(${1 - suppressAmt * 0.5})`
-          : 'none',
-        opacity: isSuppressed ? 1 - suppressAmt * 0.6 : 1,
+        transition: 'box-shadow 0.5s cubic-bezier(0.23,1,0.32,1), outline 0.5s cubic-bezier(0.23,1,0.32,1)',
+        filter: 'none',
+        opacity: 1,
         // Focus ring on active region — subtle neon edge
         outline: isFocused ? '1px solid rgba(0,212,255,0.25)' : 'none',
         boxShadow: isFocused ? 'inset 0 0 40px rgba(0,212,255,0.04)' : 'none',

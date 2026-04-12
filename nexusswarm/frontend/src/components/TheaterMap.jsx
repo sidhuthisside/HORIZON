@@ -1,17 +1,30 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useWorldStore } from '../store/worldStore';
 
-const CELL_SIZE = 8;
+const CELL_SIZE = 8;   // 8px per cell
 const GRID_W = 80;
 const GRID_H = 80;
-const W = GRID_W * CELL_SIZE;
-const H = GRID_H * CELL_SIZE;
+const W = GRID_W * CELL_SIZE;  // 640px
+const H = GRID_H * CELL_SIZE;  // 640px
 
 const DRONE_COLORS = {
   phantom: '#00d4ff',
   aegis:   '#ffaa00',
   hermes:  '#9988ff',
   atlas:   '#00ff88',
+};
+
+// Exact cell colors per spec
+const CELL_COLORS = {
+  undiscovered: '#050810',
+  road:         '#1a2535',
+  rubble:       '#2a2018',
+  fire:         '#8a2a05',
+  flood:        '#0a2040',
+  building:     '#1e1a2e',
+  open:         '#152015',
+  collapsed:    '#1a1008',
+  void:         '#020305',
 };
 
 function hexToRgb(hex, alpha = 1) {
@@ -30,31 +43,45 @@ function lerpHex(h1, h2, t) {
   return `#${r}${g}${b}`;
 }
 
-const CELL_COLORS = {
-  unknown:   '#050508',
-  open:      '#0d1520',
-  road:      '#1a2535',
-  rubble:    '#2a2018',
-  building:  '#1a2540',
-  flood:     '#0a2040',
-  fire:      '#6a1a05',
-  void:      '#020305',
-  collapsed: '#1a1008',
-};
+function headingToAngle(h) {
+  const map = { N:0, NE:Math.PI/4, E:Math.PI/2, SE:3*Math.PI/4,
+                S:Math.PI, SW:5*Math.PI/4, W:3*Math.PI/2, NW:7*Math.PI/4 };
+  return map[h] || 0;
+}
 
 export default function TheaterMap() {
   const canvasRef = useRef(null);
   const animRef = useRef(null);
-  const stateRef = useRef({ grid: {}, drones: {}, t: 0, trails: {phantom:[],aegis:[],hermes:[],atlas:[]}, showLastBreath: false });
 
-  const { grid, drones, showLastBreath } = useWorldStore();
+  // Smooth sprite positions per drone (for interpolation)
+  const spritePos = useRef({
+    phantom: { x: 39 * CELL_SIZE, y: 39 * CELL_SIZE },
+    aegis:   { x: 40 * CELL_SIZE, y: 39 * CELL_SIZE },
+    hermes:  { x: 39 * CELL_SIZE, y: 40 * CELL_SIZE },
+    atlas:   { x: 40 * CELL_SIZE, y: 40 * CELL_SIZE },
+  });
 
-  // Sync state into ref for animation loop
+  const stateRef = useRef({
+    grid: {},
+    drones: {},
+    t: 0,
+    trails: { phantom:[], aegis:[], hermes:[], atlas:[] },
+    showLastBreath: false,
+    lastBreathDrone: null,
+  });
+
+  const grid = useWorldStore(s => s.grid);
+  const drones = useWorldStore(s => s.drones);
+  const showLastBreath = useWorldStore(s => s.showLastBreath);
+  const lastBreathDrone = useWorldStore(s => s.lastBreathDrone);
+
+  // Sync latest state into ref — animation loop reads from ref to avoid stale closures
   useEffect(() => {
-    stateRef.current.grid = grid?.cells || {};
+    stateRef.current.grid = grid || {};
     stateRef.current.drones = drones || {};
     stateRef.current.showLastBreath = showLastBreath;
-  }, [grid, drones, showLastBreath]);
+    stateRef.current.lastBreathDrone = lastBreathDrone;
+  }, [grid, drones, showLastBreath, lastBreathDrone]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -62,29 +89,46 @@ export default function TheaterMap() {
     const ctx = canvas.getContext('2d');
     const { grid: cells, drones: drs, t, trails } = stateRef.current;
 
-    // Background
+    // ── Background ────────────────────────────────────────────
     ctx.fillStyle = '#020408';
     ctx.fillRect(0, 0, W, H);
 
-    // Draw cells
+    // ── Draw ALL cells unconditionally (Step 3: no dirty flags) ─
+    // First draw the undiscovered base for entire grid
+    ctx.fillStyle = CELL_COLORS.undiscovered;
+    ctx.fillRect(0, 0, W, H);
+
+    // Then overlay each cell we have data for
     for (const [key, cell] of Object.entries(cells)) {
       const [x, y] = key.split(',').map(Number);
-      const px = x * CELL_SIZE, py = y * CELL_SIZE;
-      const fi = cell.fire || 0;
-      const fd = cell.flood || 0;
+      if (x < 0 || x >= GRID_W || y < 0 || y >= GRID_H) continue;
+      const px = x * CELL_SIZE;
+      const py = y * CELL_SIZE;
 
-      let color = CELL_COLORS[cell.type] || CELL_COLORS.open;
+      // Determine cell color
+      let color;
+      if (!cell.discovered) {
+        color = CELL_COLORS.undiscovered;  // #050810 — near black
+      } else {
+        const fi = cell.fire_intensity || 0;
+        const fd = cell.flood_depth || 0;
+        const type = cell.type || 'open';
 
-      if (fi > 0.1) {
-        const ft = (Math.sin(t * 5 + x * 0.4 + y * 0.3) + 1) / 2;
-        color = lerpHex('#6a1a05', '#c04010', fi * ft);
-      } else if (fd > 0) {
-        const ft = (Math.sin(t * 1.5 + x * 0.1) + 1) / 2;
-        color = lerpHex('#0a2040', '#1a3560', ft);
+        if (fi > 0.1) {
+          const ft = (Math.sin(t * 5 + x * 0.4 + y * 0.3) + 1) / 2;
+          color = lerpHex('#8a2a05', '#cc4010', Math.min(1, fi * ft + 0.3));
+        } else if (fd > 0) {
+          const ft = (Math.sin(t * 1.5 + x * 0.1) + 1) / 2;
+          color = lerpHex('#0a2040', '#1a3560', 0.3 + ft * 0.4);
+        } else {
+          color = CELL_COLORS[type] || CELL_COLORS.open;
+        }
       }
 
       ctx.fillStyle = color;
       ctx.fillRect(px, py, CELL_SIZE, CELL_SIZE);
+
+      if (!cell.discovered) continue;
 
       // Smoke overlay
       if (cell.smoke) {
@@ -114,31 +158,34 @@ export default function TheaterMap() {
         ctx.arc(px+4, py+4, r, 0, Math.PI*2);
         ctx.fill();
       }
-
-      // Threat X
-      if (cell.threat) {
-        ctx.strokeStyle = 'rgba(255,51,32,0.8)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(px+1, py+1); ctx.lineTo(px+CELL_SIZE-1, py+CELL_SIZE-1);
-        ctx.moveTo(px+CELL_SIZE-1, py+1); ctx.lineTo(px+1, py+CELL_SIZE-1);
-        ctx.stroke();
-      }
     }
 
-    // Draw drone trails + icons
+    // ── Draw drone trails + icons ──────────────────────────────
     for (const [id, drone] of Object.entries(drs)) {
-      if (!drone?.position) continue;
-      const color = DRONE_COLORS[id];
-      const px = drone.position[0] * CELL_SIZE + CELL_SIZE/2;
-      const py = drone.position[1] * CELL_SIZE + CELL_SIZE/2;
+      if (!drone) continue;
+      const color = DRONE_COLORS[id] || '#ffffff';
+
+      // Get target position: drone.x/y from backend (normalized in store)
+      const targetX = (drone.x ?? 39) * CELL_SIZE;
+      const targetY = (drone.y ?? 39) * CELL_SIZE;
+
+      // Smooth interpolation (Step 4)
+      if (!spritePos.current[id]) {
+        spritePos.current[id] = { x: targetX, y: targetY };
+      }
+      const sp = spritePos.current[id];
+      sp.x += (targetX - sp.x) * 0.15;
+      sp.y += (targetY - sp.y) * 0.15;
+
+      const px = sp.x + CELL_SIZE / 2;
+      const py = sp.y + CELL_SIZE / 2;
 
       // Update trail
-      const trail = trails[id];
+      const trail = trails[id] || (trails[id] = []);
       const last = trail[trail.length-1];
       if (!last || Math.abs(last[0]-px) > 0.1 || Math.abs(last[1]-py) > 0.1) {
         trail.push([px, py]);
-        if (trail.length > 10) trail.shift();
+        if (trail.length > 12) trail.shift();
       }
 
       // Draw trail
@@ -154,17 +201,19 @@ export default function TheaterMap() {
         }
       }
 
-      if (!drone.alive) {
-        ctx.globalAlpha = 0.1;
+      const isAlive = drone.alive !== false && drone.active !== false;
+      if (!isAlive) {
+        ctx.globalAlpha = 0.15;
       }
 
-      // Drone-specific decorations
+      // Hermes relay ring
       if (id === 'hermes') {
         const pr = 8 + 2*Math.sin(t*2);
         ctx.strokeStyle = hexToRgb(color, 0.3);
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI*2); ctx.stroke();
       }
+      // Aegis protest ring
       if (id === 'aegis' && drone.emotional_state === 'PROTESTING') {
         ctx.strokeStyle = hexToRgb(color, 0.8);
         ctx.lineWidth = 1.5;
@@ -177,14 +226,14 @@ export default function TheaterMap() {
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(px, py, 5 + ringProgress * 10, 0, Math.PI*2); ctx.stroke();
 
-      // Triangle icon
+      // Triangle drone icon (Step 5: each drone different color)
       const angle = headingToAngle(drone.heading || 'N');
       ctx.save();
       ctx.translate(px, py);
       ctx.rotate(angle);
       ctx.fillStyle = color;
       ctx.shadowColor = color;
-      ctx.shadowBlur = 6;
+      ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.moveTo(0, -5);
       ctx.lineTo(4, 5);
@@ -194,7 +243,7 @@ export default function TheaterMap() {
       ctx.shadowBlur = 0;
       ctx.restore();
 
-      // Atlas crosshair
+      // Atlas convergence crosshair
       if (id === 'atlas' && drone.emotional_state === 'CONVERGING') {
         ctx.strokeStyle = hexToRgb(color, 0.7);
         ctx.lineWidth = 1;
@@ -207,9 +256,9 @@ export default function TheaterMap() {
       ctx.globalAlpha = 1;
     }
 
-    // Last-breath dim overlay
+    // ── Last-breath dim overlay ────────────────────────────────
     if (stateRef.current.showLastBreath) {
-      ctx.fillStyle = 'rgba(1,2,5,0.5)';
+      ctx.fillStyle = 'rgba(1,2,5,0.65)';
       ctx.fillRect(0, 0, W, H);
     }
 
@@ -230,10 +279,4 @@ export default function TheaterMap() {
       style={{ display: 'block', imageRendering: 'pixelated' }}
     />
   );
-}
-
-function headingToAngle(h) {
-  const map = { N:0, NE:Math.PI/4, E:Math.PI/2, SE:3*Math.PI/4,
-                S:Math.PI, SW:5*Math.PI/4, W:3*Math.PI/2, NW:7*Math.PI/4 };
-  return map[h] || 0;
 }

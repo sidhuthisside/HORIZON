@@ -109,15 +109,19 @@ export default function RelationshipGraph() {
 
   return (
     <div style={{
-      background: 'rgba(5,8,16,0.8)',
-      border: '1px solid rgba(0,212,255,0.1)',
+      background: 'rgba(5,8,16,0.82)',
+      border: '1px solid rgba(0,212,255,0.15)',
       borderRadius: 8,
       overflow: 'hidden',
+      pointerEvents: 'none',
+      backdropFilter: 'blur(8px)',
     }}>
-      <div style={{ padding: '6px 10px', borderBottom: '1px solid rgba(0,212,255,0.06)', fontFamily: 'var(--font-hud)', fontSize: 9, letterSpacing: 2, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
+      <div style={{ padding: '4px 8px', borderBottom: '1px solid rgba(0,212,255,0.06)',
+                    fontFamily: 'var(--font-hud)', fontSize: 8, letterSpacing: 2,
+                    color: 'rgba(0,212,255,0.5)', textTransform: 'uppercase' }}>
         Swarm Network
       </div>
-      <svg ref={svgRef} width="200" height="130" />
+      <svg ref={svgRef} width="160" height="100" />
     </div>
   );
 }

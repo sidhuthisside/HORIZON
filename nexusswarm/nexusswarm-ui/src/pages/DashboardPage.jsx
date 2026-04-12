@@ -20,79 +20,103 @@ export default function DashboardPage() {
       initial="initial"
       animate="animate"
       style={{
-        display: 'grid',
-        gridTemplateColumns: '640px 1fr',
-        gridTemplateRows: '1fr 120px 220px 120px',
+        display: 'flex',
         flex: 1,
-        gap: 0,
+        minHeight: 0,
+        gap: 8,
+        padding: '8px 12px 12px 12px',
         overflow: 'hidden',
-        position: 'relative',
+        background: 'var(--bg-void)',
       }}
     >
-      {/* ── SECTION 1: THEATER MAP (rows 1-3, col 1) ──────────── */}
-      <motion.div
-        variants={panelReveal}
-        style={{ gridRow: '1 / span 3', gridColumn: 1, position: 'relative', overflow: 'hidden' }}
-      >
-        <FocusLayer regionId={FOCUS_REGIONS.MAP} style={{ height: '100%' }}>
-          <TheaterMap />
-          <MapOverlays />
-        </FocusLayer>
-      </motion.div>
-
-      {/* ── SECTION 2: DIGITAL TWIN (row 1, col 2) ─────────────── */}
-      <motion.div variants={panelReveal} style={{ gridRow: 1, gridColumn: 2, margin: '4px 4px 2px 2px' }}>
-        <ParallaxLayer depth={0.6} style={{ height: '100%' }}>
-          <FocusLayer regionId={FOCUS_REGIONS.TWIN} className="glass-panel" style={{ height: '100%', overflow: 'hidden' }}>
-            <DigitalTwin />
+      {/* ── LEFT COLUMN: Map & Analytics ─────────────────────────────── */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+        
+        {/* Map Area */}
+        <motion.div
+          variants={panelReveal}
+          className="glass-panel"
+          style={{
+            flex: 1,
+            position: 'relative',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column'
+          }}
+        >
+          <FocusLayer regionId={FOCUS_REGIONS.MAP} style={{ flex: 1 }}>
+            <TheaterMap />
+            <MapOverlays />
           </FocusLayer>
-        </ParallaxLayer>
-      </motion.div>
+        </motion.div>
 
-      {/* ── SECTION 3: DRONE GRID (row 2, col 2) ───────────────── */}
-      <motion.div variants={panelReveal} style={{ gridRow: 2, gridColumn: 2, margin: '2px 4px' }}>
-        <ParallaxLayer depth={0.8} style={{ height: '100%' }}>
-          <FocusLayer regionId={FOCUS_REGIONS.DRONES} className="glass-panel" style={{ height: '100%', overflow: 'hidden' }}>
-            <DroneGrid />
-          </FocusLayer>
-        </ParallaxLayer>
-      </motion.div>
-
-      {/* ── SECTION 4: REASONING STREAM (row 3, col 2) ─────────── */}
-      <motion.div variants={panelReveal} style={{ gridRow: 3, gridColumn: 2, margin: '2px 4px' }}>
-        <ParallaxLayer depth={0.7} style={{ height: '100%' }}>
-          <FocusLayer regionId={FOCUS_REGIONS.FEED} className="glass-panel" style={{ height: '100%', overflow: 'hidden' }}>
-            <ReasoningStream />
-          </FocusLayer>
-        </ParallaxLayer>
-      </motion.div>
-
-      {/* ── SECTION 5: COMMAND + HYPOTHESIS (row 4) ─────────────── */}
-      <motion.div variants={panelReveal} style={{ gridRow: 4, gridColumn: 1, margin: '2px 2px 4px 4px' }}>
-        <ParallaxLayer depth={1.0} style={{ height: '100%' }}>
-          <div className="glass-panel" style={{ height: '100%', overflow: 'hidden' }}>
+        {/* Analytics Bottom Bar (Score, Network, Hypotheses) */}
+        <motion.div
+          variants={panelReveal}
+          style={{
+            height: '110px',
+            display: 'flex',
+            gap: 8,
+            flexShrink: 0
+          }}
+        >
+          {/* IQ Score wrapper */}
+          <div className="glass-panel" style={{ width: 120, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <ScoreWidget />
+          </div>
+          
+          {/* Relationship Graph wrapper */}
+          <div className="glass-panel" style={{ width: 180, overflow: 'hidden', position: 'relative', padding: 4 }}>
+            <RelationshipGraph />
+          </div>
+          
+          {/* Hypothesis Tracker */}
+          <div className="glass-panel" style={{ flex: 1, overflow: 'hidden' }}>
             <HypothesisTracker />
           </div>
-        </ParallaxLayer>
-      </motion.div>
+        </motion.div>
+      </div>
 
-      <motion.div variants={panelReveal} style={{ gridRow: 4, gridColumn: 2, margin: '2px 4px 4px 2px' }}>
-        <ParallaxLayer depth={1.2} style={{ height: '100%' }}>
-          <FocusLayer regionId={FOCUS_REGIONS.COMMAND} className="glass-panel" style={{ height: '100%', overflow: 'hidden' }}>
-            <CommandBar />
-          </FocusLayer>
-        </ParallaxLayer>
-      </motion.div>
 
-      {/* Score + Relationship widgets (floating, top-right of map) */}
-      <div style={{
-        position: 'absolute',
-        top: 8, right: 8,
-        display: 'flex', flexDirection: 'column', gap: 8,
-        zIndex: 10, pointerEvents: 'none',
-      }}>
-        <ScoreWidget />
-        <RelationshipGraph />
+      {/* ── RIGHT COLUMN: Control & Telemetry ────────────────────────── */}
+      <div className="right-panel-scroll" style={{ width: '380px', display: 'flex', flexDirection: 'column', gap: 6, flexShrink: 0, overflowY: 'auto', overflowX: 'hidden', paddingRight: '4px' }}>
+        
+        {/* Digital Twin */}
+        <motion.div variants={panelReveal} className="glass-panel" style={{ minHeight: '120px', flexShrink: 0, overflow: 'hidden' }}>
+          <ParallaxLayer depth={0.6} style={{ height: '100%' }}>
+            <FocusLayer regionId={FOCUS_REGIONS.TWIN} style={{ height: '100%' }}>
+              <DigitalTwin />
+            </FocusLayer>
+          </ParallaxLayer>
+        </motion.div>
+
+        {/* Drone Telemetry (2x2 Grid enforced internally) */}
+        <motion.div variants={panelReveal} className="glass-panel" style={{ minHeight: '200px', flexShrink: 0, overflow: 'visible', zIndex: 10 }}>
+          <ParallaxLayer depth={0.8} style={{ height: '100%' }}>
+            <FocusLayer regionId={FOCUS_REGIONS.DRONES} style={{ height: '100%' }}>
+              <DroneGrid />
+            </FocusLayer>
+          </ParallaxLayer>
+        </motion.div>
+
+        {/* Reasoning Stream */}
+        <motion.div variants={panelReveal} className="glass-panel" style={{ flex: 1, minHeight: '120px', flexShrink: 0, overflow: 'hidden', zIndex: 5 }}>
+          <ParallaxLayer depth={0.7} style={{ height: '100%' }}>
+            <FocusLayer regionId={FOCUS_REGIONS.FEED} style={{ height: '100%' }}>
+              <ReasoningStream />
+            </FocusLayer>
+          </ParallaxLayer>
+        </motion.div>
+
+        {/* Command Bar */}
+        <motion.div variants={panelReveal} className="glass-panel" style={{ minHeight: '130px', flexShrink: 0, overflow: 'visible', zIndex: 50 }}>
+          <ParallaxLayer depth={1.2} style={{ height: '100%' }}>
+            <FocusLayer regionId={FOCUS_REGIONS.COMMAND} style={{ height: '100%' }}>
+              <CommandBar />
+            </FocusLayer>
+          </ParallaxLayer>
+        </motion.div>
+
       </div>
     </motion.div>
   );

@@ -648,3 +648,79 @@ html, body, #root {
   33% { opacity: 1; }
   66% { opacity: 0.6; }
 }
+
+@keyframes slide-in-right {
+  from { transform: translateX(110%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+
+@keyframes slide-out-right {
+  from { transform: translateX(0);    opacity: 1; }
+  to   { transform: translateX(110%); opacity: 0; }
+}
+
+@keyframes refusal-flash {
+  0%   { opacity: 1; }
+  20%  { opacity: 0.6; }
+  40%  { opacity: 1; }
+  60%  { opacity: 0.4; }
+  80%  { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+/* ─── Audit Modal ─────────────────────────────────────────────── */
+.audit-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2,4,8,0.92);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fade-in 0.3s ease-out;
+}
+
+.audit-modal {
+  background: var(--bg-card);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--border-radius-lg);
+  padding: 24px;
+  width: min(720px, 90vw);
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.audit-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: rgba(0,0,0,0.3);
+  border-radius: var(--border-radius);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border-left: 2px solid var(--border-dim);
+  animation: slide-in 0.2s ease-out;
+}
+
+.audit-entry .hash-badge {
+  background: rgba(0,212,255,0.1);
+  color: var(--phantom-cyan);
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  flex-shrink: 0;
+}
+
+.audit-entry .verified-badge {
+  background: rgba(0,255,136,0.12);
+  color: var(--atlas-green);
+  padding: 2px 6px;
+  border-radius: 2px;
+  font-size: 9px;
+  flex-shrink: 0;
+}
+
