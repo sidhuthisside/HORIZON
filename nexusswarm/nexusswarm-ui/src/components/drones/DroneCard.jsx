@@ -23,14 +23,14 @@ const DRONE_META = [
 
 function getStateMeta(state) {
   switch (state) {
-    case 'SEARCHING':  return { c: '#5a8ab0', bg: 'rgba(26,37,53,0.6)',  label: 'SEARCHING',  pulse: false };
-    case 'ALERT':      return { c: '#ffaa00', bg: 'rgba(42,24,0,0.7)',   label: 'ALERT',      pulse: false };
-    case 'CRITICAL':   return { c: '#ff4444', bg: 'rgba(42,0,0,0.7)',    label: 'CRITICAL',   pulse: true  };
-    case 'CONVERGING': return { c: '#00ff88', bg: 'rgba(0,26,13,0.7)',   label: 'CONVERGING', pulse: false };
-    case 'RETURNING':  return { c: '#00d4ff', bg: 'rgba(0,26,34,0.7)',   label: 'RETURNING',  pulse: false };
-    case 'GRIEVING':   return { c: '#9988ff', bg: 'rgba(15,13,34,0.7)',  label: 'GRIEVING',   pulse: false };
-    case 'PROTESTING': return { c: '#ff6644', bg: 'rgba(26,13,8,0.7)',   label: 'PROTESTING', pulse: true  };
-    default:           return { c: '#5a8ab0', bg: 'rgba(8,13,21,0.7)',   label: 'IDLE',       pulse: false };
+    case 'SEARCHING':  return { c: '#888',    bg: '#111',     label: 'SEARCHING',  pulse: false };
+    case 'ALERT':      return { c: '#ffaa00', bg: '#2a1800',  label: 'ALERT',      pulse: false };
+    case 'CRITICAL':   return { c: '#ff4444', bg: '#2a0000',  label: 'CRITICAL',   pulse: true  };
+    case 'CONVERGING': return { c: '#00ff88', bg: '#001a0d',  label: 'CONVERGING', pulse: false };
+    case 'RETURNING':  return { c: '#00d4ff', bg: '#001a22',  label: 'RETURNING',  pulse: false };
+    case 'GRIEVING':   return { c: '#9988ff', bg: '#0f0d22',  label: 'GRIEVING',   pulse: false };
+    case 'PROTESTING': return { c: '#ff6644', bg: '#1a0d08',  label: 'PROTESTING', pulse: true  };
+    default:           return { c: '#888',    bg: '#111',     label: 'IDLE',       pulse: false };
   }
 }
 
@@ -163,7 +163,7 @@ const DroneSidePanel = memo(({ droneId, meta, onClose }) => {
 
       {[
         ['STATE', drone.emotional_state || 'IDLE'],
-        ['POSITION', drone.position ? `[${drone.position[0]}, ${drone.position[1]}]` : 'N/A'],
+        ['POSITION', drone.x != null && drone.y != null ? `[${drone.x}, ${drone.y}]` : 'N/A'],
         ['HEADING', drone.heading || '—'],
       ].map(([label, value]) => (
         <div key={label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(26,37,53,0.5)' }}>
@@ -195,8 +195,14 @@ const DroneSidePanel = memo(({ droneId, meta, onClose }) => {
 
 // DroneCard — individual drone unit
 const DroneCard = memo(({ meta, index }) => {
-  const drone = useWorldStore(s => s.drones[meta.id]);
+  const battery = useWorldStore(s => s.drones?.[meta.id]?.battery ?? 0);
+  const emotional_state = useWorldStore(s => s.drones?.[meta.id]?.emotional_state ?? 'IDLE');
+  const active = useWorldStore(s => s.drones?.[meta.id]?.active ?? true);
+  const x = useWorldStore(s => s.drones?.[meta.id]?.x ?? '?');
+  const y = useWorldStore(s => s.drones?.[meta.id]?.y ?? '?');
+  const confidence = useWorldStore(s => s.drones?.[meta.id]?.confidence ?? 1);
   const history = useWorldStore(s => s.droneHistory?.[meta.id] || []);
+
   const setActiveDronePanel = useUIStore(s => s.setActiveDronePanel);
   const activeDronePanel = useUIStore(s => s.activeDronePanel);
   const isExpanded = activeDronePanel === meta.id;
@@ -206,15 +212,11 @@ const DroneCard = memo(({ meta, index }) => {
     setActiveDronePanel(isExpanded ? null : meta.id);
   }, [isExpanded, meta.id, setActiveDronePanel]);
 
-  if (!drone) return null;
-
-  const batteryPct = Math.max(0, drone.battery ?? 100);
-  const batteryColor = batteryPct > 50 ? 'var(--atlas-green)' : batteryPct > 20 ? 'var(--aegis-amber)' : 'var(--red-alert)';
-  const stateMeta = getStateMeta(drone.emotional_state);
-  const isDead = !drone.alive;
-  const isCritical = drone.emotional_state === 'CRITICAL';
-  const isThinking = ['SEARCHING', 'ALERT', 'CONVERGING'].includes(drone.emotional_state);
-  const confidence = drone.confidence ?? 1;
+  const batteryColor = battery > 50 ? '#00ff88' : battery > 20 ? '#ffaa00' : '#ff4444';
+  const stateMeta = getStateMeta(emotional_state);
+  const isDead = !active;
+  const isCritical = emotional_state === 'CRITICAL';
+  const isThinking = ['SEARCHING', 'ALERT', 'CONVERGING'].includes(emotional_state);
 
   // Confidence → glow intensity
   const glowOpacity = isDead ? 0 : (0.1 + confidence * 0.35);
@@ -287,25 +289,30 @@ const DroneCard = memo(({ meta, index }) => {
       </div>
 
       {/* Battery bar */}
-      <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <div style={{ flex: 1, height: 4, background: 'rgba(26,37,53,0.8)', borderRadius: 2, overflow: 'hidden' }}>
-          <motion.div
-            animate={{ width: `${batteryPct}%` }}
-            transition={getSpring({ stiffness: 60, damping: 15 })}
-            style={{ height: '100%', borderRadius: 2, background: batteryColor, boxShadow: `0 0 6px ${batteryColor}88` }}
-          />
-        </div>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: batteryColor, width: 28, textAlign: 'right' }}>
-          {Math.round(batteryPct)}%
-        </span>
+      <div style={{
+        height: 4,
+        background: '#111',
+        borderRadius: 2,
+        margin: '6px 0'
+      }}>
+        <div style={{
+          height: '100%',
+          width: `${Math.max(0, Math.min(100, battery))}%`,
+          background: batteryColor,
+          borderRadius: 2,
+          transition: 'width 0.6s ease, background 0.3s ease'
+        }}/>
       </div>
+      <span style={{fontSize:10, color: batteryColor}}>
+        {Math.round(battery)}%
+      </span>
 
       {/* Position + confidence micro */}
       <div style={{ marginTop: 6, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9, color: 'var(--text-muted)' }}>
-          [{drone.position?.[0] ?? '?'},{drone.position?.[1] ?? '?'}]
+          POS: [{x}, {y}]
         </span>
-        {drone.confidence != null && (
+        {confidence != null && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
             <div style={{ width: 24, height: 2, background: 'rgba(26,37,53,0.8)', borderRadius: 1, overflow: 'hidden' }}>
               <div style={{ width: `${confidence * 100}%`, height: '100%', background: meta.color, opacity: 0.8 }} />

@@ -10,6 +10,7 @@ connected_clients = set()
 engine = None
 
 async def broadcast(data: str):
+    global connected_clients
     dead = set()
     for ws in connected_clients:
         try:
@@ -37,13 +38,13 @@ async def websocket_endpoint(ws: WebSocket):
     except WebSocketDisconnect:
         connected_clients.discard(ws)
 
+from fastapi import Request
+
 @app.post("/demo_mode")
 @app.post("/start")
-async def start_demo():
-    if not engine.running:
-        await engine.start_demo()
-        return {"status": "started"}
-    return {"status": "already running"}
+async def start_demo(request: Request = None):
+    await engine.start_demo()
+    return {"status": "started"}
 
 @app.post("/command")
 async def send_command(body: dict):

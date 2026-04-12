@@ -13,7 +13,7 @@ set ROOT=%~dp0..
 
 REM 1. Start World Physics Engine
 echo [1/4] Starting World Physics Engine (port 8000)...
-start "NexusSwarm-World" cmd /k "cd /d %ROOT%\backend\world && python engine.py"
+start "NexusSwarm-World" cmd /k "cd /d %ROOT%\backend && pip install uvicorn && uvicorn main:app --host 0.0.0.0 --port 8000"
 
 REM 2. Wait for world engine to initialize
 timeout /t 4 /nobreak > nul
@@ -28,7 +28,7 @@ start "NexusSwarm-Adversary" cmd /k "cd /d %ROOT%\backend\adversary && python ch
 
 REM 5. Start Frontend
 echo [4/4] Starting Frontend (port 5173)...
-start "NexusSwarm-Frontend" cmd /k "cd /d %ROOT%\frontend && npm run dev"
+start "NexusSwarm-Frontend" cmd /k "cd /d %ROOT%\nexusswarm-ui && npm run dev"
 
 echo.
 echo ✓ All services launching...

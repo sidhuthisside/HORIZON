@@ -45,7 +45,7 @@ export const useWorldStore = create((set, get) => ({
   // Events
   events: [],
   missionLog: [],
-  reasoning_log: [],
+  reasoningLog: [],
   disputes: [],
   votes: [],
   activeVote: null,
@@ -94,7 +94,18 @@ export const useWorldStore = create((set, get) => ({
       set({ connected: true, socket: ws });
     };
     ws.onmessage = (e) => {
-      const data = JSON.parse(e.data);
+      const raw = JSON.parse(e.data);
+      console.log('WS received tick:', raw.tick);
+      console.log('Grid exists:', !!raw.grid);
+      console.log('Grid type:', typeof raw.grid);
+      console.log('Grid length:', raw.grid?.length);
+      console.log('First cell:', JSON.stringify(raw.grid?.[0]?.[0]));
+
+      const data = raw;
+      if (data.drones && !window._loggedDrones) {
+        console.log('Drones:', JSON.stringify(data.drones));
+        window._loggedDrones = true;
+      }
       
       const latestEvent = data.events?.[data.events.length - 1];
       if (latestEvent) {
@@ -177,7 +188,7 @@ export const useWorldStore = create((set, get) => ({
       survivors: data.survivors || prev.survivors,
       events: data.events || prev.events,
       missionLog: data.mission_log || prev.missionLog,
-      reasoning_log: data.reasoning_log || prev.reasoning_log,
+      reasoningLog: data.reasoning_log || prev.reasoningLog,
       hypotheses: data.hypotheses || prev.hypotheses,
       disputes: data.disputes || prev.disputes,
       votes: data.votes || prev.votes,
@@ -221,10 +232,11 @@ export const useWorldStore = create((set, get) => ({
       }
     }
 
-    if (Array.isArray(updates.grid) && Array.isArray(updates.grid[0]) && Array.isArray(prev.grid)) {
+    if (Array.isArray(updates.grid) && Array.isArray(updates.grid[0])) {
+      const prevIsArray = Array.isArray(prev.grid);
       updates.grid.forEach((row, y) =>
         row.forEach((cell, x) => {
-          const prevCell = prev.grid[y]?.[x];
+          const prevCell = prevIsArray ? prev.grid[y]?.[x] : null;
           cell._dirty = !prevCell || JSON.stringify(prevCell) !== JSON.stringify(cell);
         })
       );
@@ -298,7 +310,7 @@ export const useWorldStore = create((set, get) => ({
     set({
       tick: 0,
       events: [],
-      reasoning_log: [],
+      reasoningLog: [],
       negotiationActive: false,
       refusalActive: false,
       lastBreathActive: false,

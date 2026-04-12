@@ -7,6 +7,23 @@ from simulation.world_state import WorldState, init_world
 from simulation.demo_engine import DEMO_SCRIPT
 
 class SimulationEngine:
+    DIRECTION_DELTAS = {
+        "N":  (0, -1), "S":  (0,  1),
+        "E":  (1,  0), "W":  (-1, 0),
+        "NE": (1, -1), "NW": (-1,-1),
+        "SE": (1,  1), "SW": (-1, 1)
+    }
+
+    def move_drone(self, drone, direction):
+        if direction not in self.DIRECTION_DELTAS:
+            return
+        dx, dy = self.DIRECTION_DELTAS[direction]
+        drone.x = max(0, min(79, drone.x + dx))
+        drone.y = max(0, min(79, drone.y + dy))
+        drone.trail.append((drone.x, drone.y))
+        if len(drone.trail) > 20:
+            drone.trail.pop(0)
+
     def __init__(self, broadcast_fn):
         self.state = init_world()
         self.broadcast = broadcast_fn
@@ -17,6 +34,8 @@ class SimulationEngine:
     
     async def start_demo(self):
         """Start the 90-second scripted demo."""
+        self.running = False  # stop any existing loop
+        await asyncio.sleep(0.1)  # let old loop exit
         self.state = init_world()
         self.demo_mode = True
         self.running = True
@@ -24,15 +43,13 @@ class SimulationEngine:
         asyncio.create_task(self._demo_loop())
     
     async def _demo_loop(self):
-        while self.running and self.state.tick <= 90:
+        try:
+          while self.running and self.state.tick <= 90:
             tick = self.state.tick
             
             # Process all events for this tick
             if tick in DEMO_SCRIPT:
                 script_events = DEMO_SCRIPT[tick]
-                # Handle both single event and list of events at same tick
-                if isinstance(script_events, dict):
-                    script_events = [script_events]
                 for event in script_events:
                     await self._process_event(event)
             
@@ -53,12 +70,20 @@ class SimulationEngine:
             
             self.state.tick += 1
             await asyncio.sleep(self.tick_interval / self.speed_multiplier)
+        finally:
+          self.running = False
+          print(f"[ENGINE] Demo loop ended at tick {self.state.tick}")
     
     async def _process_event(self, event):
         e = event["event"]
         s = self.state
         
-        if e == "reasoning_entry":
+        if e == "drone_move":
+            drone = s.drones.get(event["drone"])
+            if drone:
+                self.move_drone(drone, event["direction"])
+        
+        elif e == "reasoning_entry":
             entry = {
                 "tick": s.tick,
                 "drone": event["drone"],
@@ -68,6 +93,7 @@ class SimulationEngine:
                 "color": s.drones[event["drone"]].color
             }
             s.reasoning_log.append(entry)
+            print(f"[REASONING] Tick {s.tick}: {event['drone']} - {event['text'][:50]}")
             s.drones[event["drone"]].emotional_state = event["state"]
             s.drones[event["drone"]].last_reasoning = event["text"]
         
@@ -255,12 +281,11 @@ class SimulationEngine:
         s = self.state
         tick = s.tick
         
-        # Simple autonomous movement
         move_patterns = {
-            "phantom": [(0,-1),(1,-1),(1,0),(0,-1),(-1,0)],  # NW exploration
-            "aegis":   [(1,0),(0,1),(1,1),(0,1),(1,0)],       # NE patrol
-            "atlas":   [(-1,1),(0,1),(-1,0),(0,1),(-1,1)],    # SW rescue
-            "hermes":  [(0,1),(1,0),(0,1),(1,1),(0,1)],        # SE relay
+            "phantom": ["NW", "N", "NW", "W", "NW"],
+            "aegis":   ["NE", "E", "NE", "E", "E"],
+            "atlas":   ["SW", "S", "SW", "W", "SW"],
+            "hermes":  ["SE", "E", "SE", "S", "SE"]
         }
         
         for drone_id, drone in s.drones.items():
@@ -268,23 +293,19 @@ class SimulationEngine:
             
             # Convergence overrides during scripted moments
             if tick >= 33 and tick <= 38 and drone_id in ["phantom","atlas"]:
-                # Moving toward [24,31]
                 tx, ty = 24, 31
                 dx = 1 if tx > drone.x else -1 if tx < drone.x else 0
                 dy = 1 if ty > drone.y else -1 if ty < drone.y else 0
                 drone.x = max(0, min(79, drone.x + dx))
                 drone.y = max(0, min(79, drone.y + dy))
+                drone.trail.append((drone.x, drone.y))
+                if len(drone.trail) > 20:
+                    drone.trail.pop(0)
             else:
                 pattern = move_patterns.get(drone_id,[])
                 if pattern:
                     step = pattern[tick % len(pattern)]
-                    drone.x = max(0, min(79, drone.x + step[0]))
-                    drone.y = max(0, min(79, drone.y + step[1]))
-            
-            # Update trail
-            drone.trail.append((drone.x, drone.y))
-            if len(drone.trail) > 20:
-                drone.trail.pop(0)
+                    self.move_drone(drone, step)
     
     def _reveal_terrain(self):
         """Mark cells near drones as discovered."""

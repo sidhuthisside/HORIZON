@@ -1,96 +1,99 @@
-import { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useWorldStore } from '../store/worldStore';
 
-const DRONE_CLASS = {
-  phantom: 'feed-drone-phantom',
-  aegis:   'feed-drone-aegis',
-  hermes:  'feed-drone-hermes',
-  atlas:   'feed-drone-atlas',
-};
-
-export default function ReasoningFeed() {
-  const missionLog = useWorldStore(s => s.missionLog);
-  const tick = useWorldStore(s => s.tick);
-  const bottomRef = useRef(null);
+function TypewriterEntry({ entry, animate, onUpdate }) {
+  const [length, setLength] = useState(animate ? 0 : (entry.text ? entry.text.length : 0));
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [missionLog.length]);
+    if (!animate || !entry.text) {
+      setLength(entry.text ? entry.text.length : 0);
+      return;
+    }
+    
+    let lastTime = performance.now();
+    let frameId;
+    let currentLength = 0;
+    
+    const tick = (now) => {
+      const delta = now - lastTime;
+      if (delta >= 20) {
+        const charsToAdd = Math.floor(delta / 20);
+        currentLength = Math.min(entry.text.length, currentLength + charsToAdd);
+        setLength(currentLength);
+        lastTime = now - (delta % 20);
+        if (onUpdate) onUpdate();
+      }
+      
+      if (currentLength < entry.text.length) {
+        frameId = requestAnimationFrame(tick);
+      }
+    };
+    
+    frameId = requestAnimationFrame(tick);
+    
+    return () => cancelAnimationFrame(frameId);
+  }, [animate, entry.text, onUpdate]);
+
+  if (!entry || !entry.text) return null;
 
   return (
-    <div className="reasoning-feed">
-      {missionLog.map((entry, i) => {
-        const msg = entry.message || '';
-        const droneId = ['phantom','aegis','hermes','atlas'].find(d =>
-          msg.toLowerCase().includes(d)
-        );
+    <div style={{
+      borderLeft: `2px solid ${entry.color || '#fff'}`,
+      paddingLeft: 12,
+      marginBottom: 8
+    }}>
+      <span style={{color:'#555', fontSize:11}}>
+        [T={String(entry.tick).padStart(3,'0')}]
+      </span>
+      <span style={{color: entry.color || '#fff', fontSize:11, marginLeft:6}}>
+        [{(entry.drone || '').toUpperCase()} · {entry.role || ''} · {entry.state || ''}]
+      </span>
+      <div style={{color:'#aab0c0', fontSize:12, marginTop:3, lineHeight:1.6}}>
+        {entry.text.substring(0, length)}
+      </div>
+    </div>
+  );
+}
 
-        // Refusal card
-        if (msg.includes('DIRECTIVE REJECTED') || msg.includes('─ DIRECTIVE REJECTED')) {
-          return (
-            <div key={i} className="feed-card refusal">
-              <div className="card-title refusal">▣ DIRECTIVE REJECTED</div>
-              <pre style={{ whiteSpace: 'pre-wrap', fontSize: '11px', color: 'var(--text-secondary)' }}>
-                {msg.replace(/[┌─│└]/g, '').trim()}
-              </pre>
-            </div>
-          );
-        }
+export default function ReasoningFeed() {
+  const reasoningLog = useWorldStore(s => s.reasoningLog) || [];
+  const feedRef = useRef(null);
+  const prevLengthRef = useRef(reasoningLog.length);
 
-        // Negotiation card
-        if (msg.includes('NEGOTIATION') && (msg.includes('ACTIVE') || msg.includes('STARTED'))) {
-          return (
-            <div key={i} className="feed-card negotiation">
-              <div className="card-title negotiation">⚔ NEGOTIATION ACTIVE</div>
-              <div style={{ color: 'var(--text-secondary)', fontSize: '11px' }}>{msg}</div>
-            </div>
-          );
-        }
+  const [renderedLog, setRenderedLog] = useState([]);
 
-        // Last breath card
-        if (msg.includes('LAST BREATH') || msg.includes('⚡')) {
-          return (
-            <div key={i} className="feed-card last-breath">
-              <div className="card-title last-breath">⚡ LAST BREATH PROTOCOL</div>
-              <div style={{ color: 'var(--text-secondary)', fontSize: '11px' }}>{msg}</div>
-            </div>
-          );
-        }
+  useEffect(() => {
+    const isInitialLoad = prevLengthRef.current === 0 && reasoningLog.length > 0;
+    
+    setRenderedLog(reasoningLog.map((entry, i) => ({
+      ...entry,
+      isNew: !isInitialLoad && i >= prevLengthRef.current
+    })));
 
-        // Hypothesis card
-        if (msg.includes('HYPOTHESIS') || msg.includes('⬡')) {
-          return (
-            <div key={i} className="feed-card hypothesis">
-              <div className="card-title hypothesis">⬡ HYPOTHESIS REGISTERED</div>
-              <div style={{ color: 'var(--text-secondary)', fontSize: '11px' }}>{msg}</div>
-            </div>
-          );
-        }
+    prevLengthRef.current = reasoningLog.length;
+  }, [reasoningLog]);
 
-        // Adversary event
-        if (msg.includes('ADVERSARY') || msg.includes('⚠')) {
-          return (
-            <div key={i} className="feed-card adversary">
-              <div className="card-title adversary">⚠ ADVERSARY EVENT</div>
-              <div style={{ color: 'var(--text-secondary)', fontSize: '11px' }}>{msg}</div>
-            </div>
-          );
-        }
+  const scrollToBottom = () => {
+    feedRef.current?.scrollTo({
+      top: feedRef.current.scrollHeight,
+      behavior: 'smooth'
+    });
+  };
 
-        // Standard entry
-        return (
-          <div key={i} className="feed-entry">
-            <span className="feed-tick">[T={String(entry.tick ?? '?').padStart(3, '0')}] </span>
-            {droneId && (
-              <span className={DRONE_CLASS[droneId]}>
-                [{droneId.toUpperCase()}·{msg.match(/SEARCHING|ALERT|CRITICAL|CONVERGING|RETURNING|GRIEVING|PROTESTING/)?.[0] || '—'}] {' '}
-              </span>
-            )}
-            <span className="feed-text">{msg}</span>
-          </div>
-        );
-      })}
-      <div ref={bottomRef} />
+  useEffect(() => {
+    scrollToBottom();
+  }, [renderedLog]);
+
+  return (
+    <div className="reasoning-feed" style={{ overflowY: 'auto', height: '100%', padding: '10px' }} ref={feedRef}>
+      {renderedLog.map((entry, i) => (
+        <TypewriterEntry 
+          key={`${entry.tick}-${entry.drone}-${i}`} 
+          entry={entry} 
+          animate={entry.isNew} 
+          onUpdate={scrollToBottom}
+        />
+      ))}
     </div>
   );
 }

@@ -38,6 +38,7 @@ export const useWorldStore = create((set, get) => ({
   // Events
   events: [],
   missionLog: [],
+  reasoningLog: [],
   disputes: [],
   votes: [],
   activeVote: null,
@@ -66,8 +67,13 @@ export const useWorldStore = create((set, get) => ({
       console.log('[WS] Connected to World Engine');
     };
     ws.onmessage = (e) => {
-      const data = JSON.parse(e.data);
-      get()._processWorldUpdate(data);
+      const raw = JSON.parse(e.data);
+      console.log('WS received tick:', raw.tick);
+      console.log('Grid exists:', !!raw.grid);
+      console.log('Grid type:', typeof raw.grid);
+      console.log('Grid length:', raw.grid?.length);
+      console.log('First cell:', JSON.stringify(raw.grid?.[0]?.[0]));
+      get()._processWorldUpdate(raw);
     };
     ws.onclose = () => {
       set({ connected: false });
@@ -86,6 +92,7 @@ export const useWorldStore = create((set, get) => ({
       grid: data.grid || prev.grid,
       events: data.events || prev.events,
       missionLog: data.mission_log || prev.missionLog,
+      reasoningLog: data.reasoning_log || prev.reasoningLog,
       disputes: data.disputes || prev.disputes,
       votes: data.votes || prev.votes,
       activeVote: data.active_vote,
@@ -169,13 +176,11 @@ export const useWorldStore = create((set, get) => ({
   },
 
   loadDemo: async () => {
-    const resp = await fetch('/demo/scenario_90s.json');
-    const scenario = await resp.json();
-    await fetch(`${API_URL}/demo_mode`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(scenario)
-    });
+    try {
+      await fetch(`${API_URL}/demo_mode`, { method: 'POST' });
+    } catch(e) {
+      console.error(e);
+    }
   },
 
   downloadAuditLog: async () => {
@@ -191,3 +196,5 @@ export const useWorldStore = create((set, get) => ({
 
   toggleTwin: () => set(s => ({ showTwin: !s.showTwin })),
 }));
+
+window.useWorldStore = useWorldStore;

@@ -11,13 +11,13 @@ const DRONE_COLORS = {
 
 function createDroneTexture(app, color) {
   const g = new Graphics();
-  g.beginFill(color);
+  // Pixi v8: shape-first, then fill
   g.moveTo(8, 0);   
   g.lineTo(0, 16);  
   g.lineTo(8, 12);  
   g.lineTo(16, 16); 
   g.closePath();
-  g.endFill();
+  g.fill(color);
   return app.renderer.generateTexture(g);
 }
 
@@ -75,10 +75,10 @@ export default function TheaterMap() {
         droneContainer.addChild(trailLayer);
 
         const corona = new Graphics();
-        corona.beginFill(DRONE_COLORS[id], 0.2);
-        corona.lineStyle(1, DRONE_COLORS[id], 0.8);
-        corona.drawCircle(0, 0, 8);
-        corona.endFill();
+        // Pixi v8: shape + fill + stroke
+        corona.circle(0, 0, 8);
+        corona.fill({ color: DRONE_COLORS[id], alpha: 0.2 });
+        corona.stroke({ width: 1, color: DRONE_COLORS[id], alpha: 0.8 });
         corona.alpha = 0;
         droneContainer.addChild(corona);
 
@@ -104,7 +104,7 @@ export default function TheaterMap() {
         const state = useWorldStore.getState();
         const grid = state.grid;
         
-        if (grid && grid.length === 80) {
+        if (grid && Array.isArray(grid) && grid.length === 80) {
           let newFireCells = [];
           
           for (let y = 0; y < 80; y++) {
@@ -117,10 +117,7 @@ export default function TheaterMap() {
                 newFireCells.push({ graphics: g, intensity: cellData.fire || 1, x, y });
               }
 
-              if (!cellData._dirty && g.drawnOnce) continue;
-              cellData._dirty = false;
-              g.drawnOnce = true;
-
+              // Force all cells to redraw every frame (no dirty flag optimization)
               g.clear();
               
               let color = 0x050810; // UNKNOWN
@@ -133,31 +130,29 @@ export default function TheaterMap() {
                   case 'building': color = 0x1e1a2e; alpha = 0.95; break;
                   case 'open':     color = 0x152015; break;
                   case 'flood':    color = 0x0a2040; break;
-                  case 'fire':     color = 0x6a1a05; break;
+                  case 'fire':     color = 0x8a2a05; break;
                 }
               }
               
               const radius = cellData.discovered ? 1 : 0;
-              g.beginFill(color, alpha);
-              g.drawRoundedRect(0, 0, 7, 7, radius); // 7x7 for thin grid gap
-              g.endFill();
+              // Pixi v8: shape-first, then fill
+              g.roundRect(0, 0, 7, 7, radius); // 7x7 for thin grid gap
+              g.fill({ color, alpha });
               
               if (cellData.discovered && (cellData.type === 'building' || cellData.type === 'fire')) {
                 // Subtle scanline pattern for buildings/hazard
-                g.beginFill(0xffffff, 0.03);
-                g.drawRect(0, 2, 7, 1);
-                g.endFill();
+                g.rect(0, 2, 7, 1);
+                g.fill({ color: 0xffffff, alpha: 0.03 });
               }
               
               if (cellData.disputed) {
-                g.lineStyle(1, 0xffaa00, 0.8);
-                g.drawRect(0, 0, 8, 8);
+                g.rect(0, 0, 8, 8);
+                g.stroke({ width: 1, color: 0xffaa00, alpha: 0.8 });
               }
               
               if (cellData.survivor?.detected && !cellData.survivor.confirmed) {
-                g.beginFill(0x00ff88, 0.4);
-                g.drawCircle(4, 4, 3.5);
-                g.endFill();
+                g.circle(4, 4, 3.5);
+                g.fill({ color: 0x00ff88, alpha: 0.4 });
               }
             }
           }
@@ -169,13 +164,12 @@ export default function TheaterMap() {
         fireCellsRef.current.forEach(({ graphics, intensity, x }) => {
           const pulse = (Math.sin(tSec * 8 + x) + 1) / 2;
           const r = Math.floor(lerp(0x6a, 0xc0, pulse * intensity));
-          const g = Math.floor(lerp(0x1a, 0x40, pulse * intensity * 0.5));
-          const color = (r << 16) | (g << 8) | 0x05;
+          const gVal = Math.floor(lerp(0x1a, 0x40, pulse * intensity * 0.5));
+          const color = (r << 16) | (gVal << 8) | 0x05;
           
           graphics.clear();
-          graphics.beginFill(color);
-          graphics.drawRect(0, 0, 8, 8);
-          graphics.endFill();
+          graphics.rect(0, 0, 8, 8);
+          graphics.fill(color);
         });
 
         // Drone Update Loop
@@ -183,10 +177,13 @@ export default function TheaterMap() {
         Object.keys(dRefs).forEach(id => {
           const dRef = dRefs[id];
           const ds = dronesState[id];
-          if (!ds || !ds.position) return;
+          if (!ds) return;
           
-          const targetX = ds.position[0] * 8 + 4;
-          const targetY = ds.position[1] * 8 + 4;
+          // Backend sends x,y directly; fallback to position array
+          const rawX = ds.x ?? ds.position?.[0] ?? 0;
+          const rawY = ds.y ?? ds.position?.[1] ?? 0;
+          const targetX = rawX * 8 + 4;
+          const targetY = rawY * 8 + 4;
           
           // Initial snap
           if (dRef.sprite.x === 0 && dRef.sprite.y === 0) {
@@ -205,7 +202,7 @@ export default function TheaterMap() {
             dRef.sprite.rotation = Math.atan2(dy, dx) + Math.PI / 2;
           }
 
-          // Trails
+          // Trails (Pixi v8 API)
           if (Math.random() < 0.2) { // record history occasionally
             dRef.history.push({ x: dRef.sprite.x, y: dRef.sprite.y });
             if (dRef.history.length > 12) dRef.history.shift();
@@ -213,9 +210,8 @@ export default function TheaterMap() {
             dRef.trailLayer.removeChildren();
             dRef.history.forEach((pos, i) => {
               const tg = new Graphics();
-              tg.beginFill(DRONE_COLORS[id], (i / 12) * 0.5);
-              tg.drawCircle(pos.x, pos.y, 2);
-              tg.endFill();
+              tg.circle(pos.x, pos.y, 2);
+              tg.fill({ color: DRONE_COLORS[id], alpha: (i / 12) * 0.5 });
               dRef.trailLayer.addChild(tg);
             });
           }

@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Application, Container, Graphics, Sprite, Ticker } from 'pixi.js';
 import { useWorldStore } from '../../store/worldStore';
-import { useUIStore } from '../../store/uiStore';
 
 const DRONE_COLORS = {
   phantom: 0x00d4ff,
@@ -21,13 +20,13 @@ function lerp(a, b, t) { return (1 - t) * a + t * b; }
 
 function createDroneTexture(app, color) {
   const g = new Graphics();
-  g.beginFill(color);
+  // Pixi v8: shape-first, then fill
   g.moveTo(8, 0);
   g.lineTo(0, 16);
   g.lineTo(8, 12);
   g.lineTo(16, 16);
   g.closePath();
-  g.endFill();
+  g.fill(color);
   return app.renderer.generateTexture(g);
 }
 
@@ -76,7 +75,17 @@ export default function TheaterMap({ compact = false }) {
       }
       cellsRef.current = cells;
 
-      // Removed Drone Layer, now managed in 3D by R3F SimulationCanvas
+      // Drone layer (2D position markers)
+      const droneContainer = new Container();
+      world.addChild(droneContainer);
+      const dRefs = {};
+      Object.keys(DRONE_COLORS).forEach(id => {
+        const tex = createDroneTexture(app, DRONE_COLORS[id]);
+        const sprite = new Sprite(tex);
+        sprite.anchor.set(0.5, 0.75);
+        droneContainer.addChild(sprite);
+        dRefs[id] = { sprite, targetX: 0, targetY: 0 };
+      });
 
       // Ticker
       app.ticker.add((ticker) => {
@@ -106,11 +115,6 @@ export default function TheaterMap({ compact = false }) {
 
         // Grid rendering
         if (grid) {
-          if (!window._didLogGrid) {
-            console.log('Raw grid directly from worldStore:', grid);
-            window._didLogGrid = true;
-          }
-          
           const isArray = Array.isArray(grid);
           const isFlat = isArray && grid.length === 6400;
           const is2D = isArray && grid.length === 80;
@@ -134,39 +138,33 @@ export default function TheaterMap({ compact = false }) {
               if (cellData.type === 'fire')  newFire.push({ g, intensity: cellData.fire || 1, x });
               if (cellData.type === 'flood') newFlood.push({ g, x, y });
 
-              // Removed dirty optimization check: force redraw every frame for debugging
-              // if (!cellData._dirty && g.drawnOnce) continue;
-              // cellData._dirty = false;
-              // g.drawnOnce = true;
-              
+              // Force redraw every frame — no dirty flag optimization
               g.clear();
 
-              let color = 0x020408, alpha = 0.3;
+              let color = 0x050810, alpha = 1.0;
               if (cellData.discovered) {
-                alpha = 0.85;
                 switch (cellData.type) {
                   case 'road':     color = 0x1a2535; break;
                   case 'rubble':   color = 0x2a2018; break;
-                  case 'building': color = 0x1e1a2e; alpha = 0.95; break;
+                  case 'building': color = 0x1e1a2e; break;
                   case 'open':     color = 0x152015; break;
                   case 'flood':    color = 0x0a2040; break;
-                  case 'fire':     color = 0x6a1a05; break;
-                  default:         color = 0x0d1520;
+                  case 'fire':     color = 0x8a2a05; break;
+                  default:         color = 0x152015;
                 }
               }
 
-              g.beginFill(color, alpha);
-              g.drawRoundedRect(0, 0, 7, 7, cellData.discovered ? 1 : 0);
-              g.endFill();
+              // Pixi v8: shape-first, then fill
+              g.roundRect(0, 0, 7, 7, cellData.discovered ? 1 : 0);
+              g.fill({ color, alpha });
 
               if (cellData.disputed) {
-                g.lineStyle(1, 0xffaa00, 0.8);
-                g.drawRect(0, 0, 7, 7);
+                g.rect(0, 0, 7, 7);
+                g.stroke({ width: 1, color: 0xffaa00, alpha: 0.8 });
               }
               if (cellData.survivor?.detected && !cellData.survivor.confirmed) {
-                g.beginFill(0x00ff88, 0.45);
-                g.drawCircle(3.5, 3.5, 3);
-                g.endFill();
+                g.circle(3.5, 3.5, 3);
+                g.fill({ color: 0x00ff88, alpha: 0.45 });
               }
             }
           }
@@ -181,9 +179,8 @@ export default function TheaterMap({ compact = false }) {
           const r = Math.floor(lerp(0x6a, 0xcc, pulse * intensity));
           const gr = Math.floor(lerp(0x1a, 0x44, pulse * intensity * 0.5));
           g.clear();
-          g.beginFill((r << 16) | (gr << 8) | 0x05);
-          g.drawRect(0, 0, 8, 8);
-          g.endFill();
+          g.rect(0, 0, 8, 8);
+          g.fill((r << 16) | (gr << 8) | 0x05);
         });
 
         // Flood wave
@@ -191,12 +188,43 @@ export default function TheaterMap({ compact = false }) {
           const wave = (Math.sin(tSec * 2 + x * 0.3 + y * 0.2) + 1) / 2;
           const b = Math.floor(lerp(0x20, 0x60, wave));
           g.clear();
-          g.beginFill((0x0a << 16) | (0x20 << 8) | b, 0.85);
-          g.drawRect(0, 0, 8, 8);
-          g.endFill();
+          g.rect(0, 0, 8, 8);
+          g.fill({ color: (0x0a << 16) | (0x20 << 8) | b, alpha: 0.85 });
         });
 
-        // Drone logic removed for 3D overlay
+        // Drone position rendering (2D triangles)
+        const dronesState = state.drones || {};
+        Object.keys(dRefs).forEach(id => {
+          const dRef = dRefs[id];
+          const ds = dronesState[id];
+          if (!ds) return;
+
+          // Backend sends x,y directly (not position array)
+          const droneX = ds.x ?? ds.position?.[0] ?? 0;
+          const droneY = ds.y ?? ds.position?.[1] ?? 0;
+          const targetX = droneX * 8;
+          const targetY = droneY * 8;
+
+          // Initial snap
+          if (dRef.sprite.x === 0 && dRef.sprite.y === 0) {
+            dRef.sprite.x = targetX;
+            dRef.sprite.y = targetY;
+          }
+
+          // Lerp movement
+          dRef.sprite.x += (targetX - dRef.sprite.x) * 0.15;
+          dRef.sprite.y += (targetY - dRef.sprite.y) * 0.15;
+
+          // Direction
+          const ddx = targetX - dRef.sprite.x;
+          const ddy = targetY - dRef.sprite.y;
+          if (Math.abs(ddx) > 0.1 || Math.abs(ddy) > 0.1) {
+            dRef.sprite.rotation = Math.atan2(ddy, ddx) + Math.PI / 2;
+          }
+
+          // Hide if dead
+          dRef.sprite.alpha = ds.active !== false ? 1 : 0.2;
+        });
       });
 
       // Mouse wheel zoom
