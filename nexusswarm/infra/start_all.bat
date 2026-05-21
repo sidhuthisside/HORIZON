@@ -28,7 +28,7 @@ start "NexusSwarm-Adversary" powershell -NoExit -Command "Set-Location -Path '%R
 
 REM 5. Start Frontend
 echo [4/4] Starting Frontend (port 5173)...
-start "NexusSwarm-Frontend" powershell -NoExit -Command "Set-Location -Path '%ROOT%\frontend'; npm run dev"
+start "NexusSwarm-Frontend" powershell -NoExit -Command "Set-Location -Path '%ROOT%\nexusswarm-ui'; npm run dev"
 
 echo.
 echo ✓ All services launching...
