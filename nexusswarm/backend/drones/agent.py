@@ -17,6 +17,8 @@ import anthropic
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env"))
 
 WORLD_ENGINE_URL = "http://localhost:8000"
+# Set HORIZON_MODEL to use a different Claude model.
+DEFAULT_MODEL = "claude-haiku-5-5"
 ANTHROPIC_API = anthropic.AsyncAnthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
 
 # Reasoning response schema enforced via prompt
@@ -162,12 +164,16 @@ RECENT NEGOTIATION MOVES: {negotiation.get('moves', [])[-2:] if negotiation else
                 raise ValueError("Missing Anthropic API Key")
 
             response = await ANTHROPIC_API.messages.create(
-                model="claude-3-5-sonnet-20241022",
-                max_tokens=1024,
+                model=os.getenv("HORIZON_MODEL", DEFAULT_MODEL),
+                max_tokens=2048,
+                output_config={"effort": "low"},
                 system=self.system_prompt,
                 messages=messages,
             )
-            raw = response.content[0].text.strip()
+            if response.stop_reason in ("refusal", "max_tokens"):
+                raise ValueError(f"Unusable reply: stop_reason={response.stop_reason}")
+            # A thinking block can come before the text block.
+            raw = next(b.text for b in response.content if b.type == "text").strip()
             
             # Parse JSON
             if "```json" in raw:
